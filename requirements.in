@@ -1,0 +1,17 @@
+# Top-level dependencies; requirements.txt is the pinned lock (pip freeze).
+confluent-kafka
+neo4j
+pydantic
+pyarrow
+pandas
+scikit-learn
+torch
+torch_geometric
+psutil
+matplotlib
+pytest
+pyyaml
+python-dotenv
+anthropic
+openai
+google-genai

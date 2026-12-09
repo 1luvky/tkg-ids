@@ -1,0 +1,75 @@
+\chapter{Problem Statement and Research Questions}\label{ch:problem}
+
+\section{Problem Statement}
+\begin{quote}\itshape
+Design and evaluate a continuously constructed, timestamp-preserving,
+network-level temporal knowledge graph that serves both as the representation
+for streaming intrusion detection and as the queryable evidence source for
+verifying LLM-generated incident reports, and determine how the size of the
+active temporal context affects detection quality, evidence availability,
+latency and resource cost.
+\end{quote}
+
+\section{Formal Formulation}
+The network produces a stream of normalised events
+\begin{equation}
+\mathcal{E}=\{e_1,e_2,\dots\},\qquad e_i=(u_i,v_i,r_i,\tau_i,\tau^{\mathrm{end}}_i,x_i),
+\end{equation}
+where $u_i,v_i$ are the source and destination entities, $r_i$ the event type
+(connection, DNS, HTTP, TLS, SSH), $\tau_i$ the event start time,
+$\tau^{\mathrm{end}}_i$ the time at which the sensor can first report the event,
+and $x_i$ the attributes (ports, duration, bytes, protocol fields). The end time
+is new relative to the mid-semester formulation: Zeek writes a connection record
+only when the connection ends, so $\tau^{\mathrm{end}}_i=\tau_i+d_i$ for a
+connection of duration $d_i$, and an event can never be processed before it.
+
+For an active window of length $W$ and current event time $t$, the active graph
+is
+\begin{equation}
+G^{W}_{t}=(V_t,E^{W}_{t}),\qquad E^{W}_{t}=\{e_i\in\mathcal{E}: t-W<\tau_i\le t,\ \tau^{\mathrm{end}}_i\le t\},
+\end{equation}
+while all events with $\tau^{\mathrm{end}}_i\le t$ remain in the historical
+graph $G_t$ for investigation. A detector $f$ scores edges,
+$\hat{y}_t=f(G^W_t)$. On an alert, a retrieval function returns an evidence
+subgraph $S=\rho(G_t,\hat{y}_t)$, the LLM produces a report
+$R=\mathrm{LLM}(\hat{y}_t,S)$, $R$ is decomposed into factual claims
+$C=\{c_1,\dots,c_n\}$ and interpretive statements, and each factual claim is
+checked by a verification function $\vartheta(c_j,G_t)$ (Section~\ref{sec:verifier}).
+
+\section{Research Questions}
+\begin{description}[leftmargin=1.2cm,style=nextline]
+\item[RQ1] Can a temporal network KG built from streaming telemetry match or
+exceed static graph approaches in intrusion detection quality?
+\item[RQ2] How does the active window size $W$ affect detection quality,
+evidence availability, latency and resource cost?
+\item[RQ3] Does using the evolving KG as a queryable evidence source, together
+with graph-query verification, improve the factual grounding of LLM incident
+reports without simply shifting content into unverifiable interpretation?
+\end{description}
+RQ3 is sharpened relative to the mid-semester version: it now explicitly
+excludes the trivial way of raising EVR, namely writing fewer factual claims.
+
+\section{Objectives and Experiments}
+\begin{table}[H]
+\centering\small
+\caption{Research questions, objectives and experiments.}\label{tab:rqmap}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+RQ & Objectives & Experiments\\
+\midrule
+RQ1 & Event schema and normaliser; Kafka replay; Neo4j temporal KG; three detectors on identical splits & Exp.~1, Exp.~5\\
+RQ2 & Event-time window with watermark; component latency instrumentation; resource monitoring & Exp.~2, Exp.~3\\
+RQ3 & Evidence retrieval; LLM report and claim extraction; deterministic verifier; perturbation test & Exp.~4\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{What Is Not Claimed as Novel}
+Apache Kafka~\cite{kreps2011kafka}, Neo4j~\cite{neo4jmanual},
+Zeek~\cite{paxson1999bro,zeekdocs}, knowledge graphs~\cite{sikos2023ckg},
+temporal GNNs~\cite{rossi2020tgn}, streaming graph intrusion
+detection~\cite{king2023edgetorrent}, LLM security
+reporting~\cite{belcastro2026klage,aly2025ocrapt} and claim-level faithfulness
+checking~\cite{phan2026deepfaith,wu2026kgv} are all established. EVR is used as
+an evaluation metric, not as a new concept: it is the same quantity as the
+supported-claim fraction used by DeepFaith~\cite{phan2026deepfaith}.

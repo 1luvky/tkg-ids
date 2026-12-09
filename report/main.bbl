@@ -1,0 +1,202 @@
+\begin{thebibliography}{26}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Bilot et~al.(2023)Bilot, El~Madhoun, Al~Agha, and
+  Zouaoui]{bilot2023gnnids}
+Tristan Bilot, Nour El~Madhoun, Khaldoun Al~Agha, and Anis Zouaoui.
+\newblock Graph neural networks for intrusion detection: A survey.
+\newblock \emph{IEEE Access}, 11:\penalty0 49114--49139, 2023.
+\newblock \doi{10.1109/ACCESS.2023.3275789}.
+
+\bibitem[Sikos(2023)]{sikos2023ckg}
+Leslie~F. Sikos.
+\newblock Cybersecurity knowledge graphs.
+\newblock \emph{Knowledge and Information Systems}, 65\penalty0 (9):\penalty0
+  3511--3531, 2023.
+\newblock \doi{10.1007/s10115-023-01860-3}.
+
+\bibitem[Jia et~al.(2018)Jia, Qi, Shang, Jiang, and Li]{jia2018kg}
+Yan Jia, Yulu Qi, Huaijun Shang, Rong Jiang, and Aiping Li.
+\newblock A practical approach to constructing a knowledge graph for
+  cybersecurity.
+\newblock \emph{Engineering}, 4\penalty0 (1):\penalty0 53--60, 2018.
+\newblock \doi{10.1016/j.eng.2018.01.004}.
+
+\bibitem[Rossi et~al.(2020)Rossi, Chamberlain, Frasca, Eynard, Monti, and
+  Bronstein]{rossi2020tgn}
+Emanuele Rossi, Ben Chamberlain, Fabrizio Frasca, Davide Eynard, Federico
+  Monti, and Michael Bronstein.
+\newblock Temporal graph networks for deep learning on dynamic graphs.
+\newblock arXiv preprint arXiv:2006.10637, 2020.
+
+\bibitem[Belcastro et~al.(2026)Belcastro, Carlucci, Cosentino, Li{\`o}, and
+  Marozzo]{belcastro2026klage}
+L.~Belcastro, C.~Carlucci, C.~Cosentino, P.~Li{\`o}, and F.~Marozzo.
+\newblock Enhancing network security using knowledge graphs and large language
+  models for explainable threat detection.
+\newblock \emph{Future Generation Computer Systems}, 176:\penalty0 108160,
+  2026.
+\newblock \doi{10.1016/j.future.2025.108160}.
+
+\bibitem[Aly et~al.(2025)Aly, Mansour, and Youssef]{aly2025ocrapt}
+Ahmed Aly, Essam Mansour, and Amr Youssef.
+\newblock {OCR-APT}: Reconstructing {APT} stories from audit logs using
+  subgraph anomaly detection and {LLMs}.
+\newblock In \emph{Proceedings of the ACM SIGSAC Conference on Computer and
+  Communications Security (CCS)}, 2025.
+\newblock \doi{10.1145/3719027.3765219}.
+
+\bibitem[Phan et~al.(2026)Phan, Nguyen, and Bauschert]{phan2026deepfaith}
+Trung~V. Phan, Tri~Gia Nguyen, and Thomas Bauschert.
+\newblock {DeepFaith}: Evidence-grounded {LLMs} for faithful incident reporting
+  in multi-stage {APT} defense.
+\newblock arXiv preprint arXiv:2607.24348, 2026.
+
+\bibitem[Zhang et~al.(2020)Zhang, Zhang, Xia, and Sun]{zhang2020graphbert}
+Jiawei Zhang, Haopeng Zhang, Congying Xia, and Li~Sun.
+\newblock {Graph-Bert}: Only attention is needed for learning graph
+  representations.
+\newblock arXiv preprint arXiv:2001.05140, 2020.
+
+\bibitem[Ribeiro et~al.(2016)Ribeiro, Singh, and Guestrin]{ribeiro2016lime}
+Marco~Tulio Ribeiro, Sameer Singh, and Carlos Guestrin.
+\newblock {``Why Should I Trust You?''}: Explaining the predictions of any
+  classifier.
+\newblock In \emph{Proceedings of the 22nd ACM SIGKDD International Conference
+  on Knowledge Discovery and Data Mining}, pages 1135--1144, 2016.
+\newblock \doi{10.1145/2939672.2939778}.
+
+\bibitem[Lo et~al.(2022)Lo, Layeghy, Sarhan, Gallagher, and
+  Portmann]{lo2022egraphsage}
+Wai~Weng Lo, Siamak Layeghy, Mohanad Sarhan, Marcus Gallagher, and Marius
+  Portmann.
+\newblock {E-GraphSAGE}: A graph neural network based intrusion detection
+  system for {IoT}.
+\newblock In \emph{Proceedings of the IEEE/IFIP Network Operations and
+  Management Symposium (NOMS)}, 2022.
+\newblock arXiv:2103.16329.
+
+\bibitem[Engelen et~al.(2021)Engelen, Rimmer, and Joosen]{engelen2021cicids}
+Gints Engelen, Vera Rimmer, and Wouter Joosen.
+\newblock Troubleshooting an intrusion detection dataset: the {CICIDS2017} case
+  study.
+\newblock In \emph{2021 IEEE Security and Privacy Workshops (SPW)}, pages
+  7--12, 2021.
+\newblock \doi{10.1109/SPW53761.2021.00009}.
+
+\bibitem[Cheng et~al.(2024)Cheng, Lv, Liang, Wang, Sun, Pasquier, and
+  Han]{cheng2024kairos}
+Zijun Cheng, Qiujian Lv, Jinyuan Liang, Yan Wang, Degang Sun, Thomas Pasquier,
+  and Xueyuan Han.
+\newblock {KAIROS}: Practical intrusion detection and investigation using
+  whole-system provenance.
+\newblock In \emph{Proceedings of the IEEE Symposium on Security and Privacy
+  (S\&P)}, pages 3533--3551, 2024.
+
+\bibitem[King et~al.(2023)King, Shu, Jang, Eykholt, Lee, and
+  Huang]{king2023edgetorrent}
+Isaiah~J. King, Xiaokui Shu, Jiyong Jang, Kevin Eykholt, Taesung Lee, and
+  H.~Howie Huang.
+\newblock {EdgeTorrent}: Real-time temporal graph representations for intrusion
+  detection.
+\newblock In \emph{Proceedings of the 26th International Symposium on Research
+  in Attacks, Intrusions and Defenses (RAID)}, pages 77--91, 2023.
+\newblock \doi{10.1145/3607199.3607201}.
+
+\bibitem[King and Huang(2023)]{king2023euler}
+Isaiah~J. King and H.~Howie Huang.
+\newblock Euler: Detecting network lateral movement via scalable temporal link
+  prediction.
+\newblock \emph{ACM Transactions on Privacy and Security}, 26\penalty0
+  (3):\penalty0 35:1--35:36, 2023.
+\newblock \doi{10.1145/3588771}.
+
+\bibitem[Dhanuka and Rastogi(2025)]{dhanuka2025provex}
+Devang Dhanuka and Nidhi Rastogi.
+\newblock {PROVEX}: Enhancing {SOC} analyst trust with explainable
+  provenance-based {IDS}.
+\newblock arXiv preprint arXiv:2512.18199, 2025.
+
+\bibitem[Wu et~al.(2026)Wu, Tang, Zhao, and Li]{wu2026kgv}
+Zongzong Wu, Fengxiao Tang, Ming Zhao, and Yufeng Li.
+\newblock {KGV}: Integrating large language models with knowledge graphs for
+  cyber threat intelligence credibility assessment.
+\newblock In \emph{Proceedings of the AAAI Conference on Artificial
+  Intelligence (AAAI)}, 2026.
+\newblock arXiv:2408.08088v2.
+
+\bibitem[Hamilton et~al.(2017)Hamilton, Ying, and
+  Leskovec]{hamilton2017graphsage}
+William~L. Hamilton, Rex Ying, and Jure Leskovec.
+\newblock Inductive representation learning on large graphs.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~30, 2017.
+
+\bibitem[Sharafaldin et~al.(2018)Sharafaldin, Lashkari, and
+  Ghorbani]{sharafaldin2018cicids}
+Iman Sharafaldin, Arash~Habibi Lashkari, and Ali~A. Ghorbani.
+\newblock Toward generating a new intrusion detection dataset and intrusion
+  traffic characterization.
+\newblock In \emph{Proceedings of the 4th International Conference on
+  Information Systems Security and Privacy (ICISSP)}, pages 108--116, 2018.
+\newblock \doi{10.5220/0006639801080116}.
+
+\bibitem[Bagui et~al.(2023)Bagui, Mink, Bagui, Ghosh, Plenkers, McElroy,
+  Dulaney, and Shabanali]{bagui2023uwfzeek}
+Sikha~S. Bagui, Dustin Mink, Subhash~C. Bagui, Tirthankar Ghosh, Russel
+  Plenkers, Tom McElroy, Stephan Dulaney, and Sajida Shabanali.
+\newblock Introducing {UWF-ZeekData22}: A comprehensive network traffic dataset
+  based on the {MITRE ATT\&CK} framework.
+\newblock \emph{Data}, 8\penalty0 (1):\penalty0 18, 2023.
+\newblock \doi{10.3390/data8010018}.
+
+\bibitem[Kreps et~al.(2011)Kreps, Narkhede, and Rao]{kreps2011kafka}
+Jay Kreps, Neha Narkhede, and Jun Rao.
+\newblock Kafka: A distributed messaging system for log processing.
+\newblock In \emph{Proceedings of the NetDB Workshop}, 2011.
+
+\bibitem[{Neo4j, Inc.}()]{neo4jmanual}
+{Neo4j, Inc.}
+\newblock Neo4j operations manual and cypher manual (version 5).
+\newblock \url{https://neo4j.com/docs/}.
+\newblock Accessed December 2026.
+
+\bibitem[Paxson(1999)]{paxson1999bro}
+Vern Paxson.
+\newblock Bro: A system for detecting network intruders in real-time.
+\newblock \emph{Computer Networks}, 31\penalty0 (23--24):\penalty0 2435--2463,
+  1999.
+\newblock \doi{10.1016/S1389-1286(99)00112-7}.
+
+\bibitem[{The Zeek Project}()]{zeekdocs}
+{The Zeek Project}.
+\newblock Zeek network security monitor documentation.
+\newblock \url{https://docs.zeek.org/}.
+\newblock Accessed December 2026.
+
+\bibitem[Fey and Lenssen(2019)]{fey2019pyg}
+Matthias Fey and Jan~Eric Lenssen.
+\newblock Fast graph representation learning with {PyTorch Geometric}.
+\newblock ICLR Workshop on Representation Learning on Graphs and Manifolds;
+  arXiv:1903.02428, 2019.
+
+\bibitem[Moustafa and Slay(2015)]{moustafa2015unsw}
+Nour Moustafa and Jill Slay.
+\newblock {UNSW-NB15}: A comprehensive data set for network intrusion detection
+  systems ({UNSW-NB15} network data set).
+\newblock In \emph{Military Communications and Information Systems Conference
+  (MilCIS)}, 2015.
+\newblock \doi{10.1109/MilCIS.2015.7348942}.
+
+\bibitem[{Canadian Institute for Cybersecurity, University of New
+  Brunswick}()]{unb2017cicids}
+{Canadian Institute for Cybersecurity, University of New Brunswick}.
+\newblock Intrusion detection evaluation dataset ({CIC-IDS2017}).
+\newblock \url{https://www.unb.ca/cic/datasets/ids-2017.html}.
+\newblock Attack schedule and network topology. Accessed December 2026.
+
+\end{thebibliography}

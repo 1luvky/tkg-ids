@@ -1,0 +1,101 @@
+\chapter{Experimental Protocol}\label{ch:protocol}
+
+This chapter fixes the protocol before any result exists, so that thresholds,
+splits and metrics cannot be tuned to the test data afterwards.
+
+\section{Labelling}
+\paragraph{Benchmark.} Each Zeek record of the CIC-IDS2017 captures receives the
+label of the attack whose schedule entry~\cite{unb2017cicids} it matches (observed
+attacker address, victim address, and a time window widened by a fixed 60 s
+slack), and \emph{benign} otherwise. Every record also receives an
+\emph{episode} identifier (one per scheduled attack), which defines
+incident-level ground truth. Before use, the labeller must pass two checks whose
+outcomes are reported in Section~\ref{sec:labelcheck}: (i) the observed attacker
+address and the clock offset are confirmed from the traffic itself; (ii)
+the per-class proportions are compared with the corrected data released by
+Engelen et al.~\cite{engelen2021cicids}, and large differences are explained.
+Only proportions are comparable, because Zeek and CICFlowMeter split traffic
+into flows differently.
+
+\paragraph{Testbed.} Labels come only from the mission logs written by the
+scenario runners (Section~\ref{sec:dec-scenarios}).
+
+\section{Data Splits}
+Two protocols are run for every detector.
+\begin{description}[leftmargin=0.4cm]
+\item[Protocol S (supervised).] Within each attack episode, and within the
+benign traffic of each day, the first 60\% of records by event time are used
+for training, the next 20\% for validation and the last 20\% for testing, so
+within every episode the training data precede the validation and test data. TGN still processes every event in time order to keep its memory
+current, but loss is computed only on training edges; memory updates use
+features, never labels.
+\item[Protocol U (unsupervised).] T1-U is trained on Monday (benign) only, with
+the last 20\% of Monday as validation. The threshold is fixed at a 1\% false
+positive rate on that validation slice and applied unchanged to Tuesday,
+Thursday and Friday.
+\end{description}
+All learned models are trained with five random seeds and reported as mean and
+standard deviation.
+
+\section{Metrics}
+\paragraph{Detection.} Precision, recall and F1 (per class and macro-averaged),
+PR-AUC and ROC-AUC for score-based models. Because intrusion data is highly
+imbalanced, PR-AUC and F1 are primary; accuracy is reported only for comparison
+with KLAGE~\cite{belcastro2026klage}. At the incident level: the share of
+episodes that raise at least one alert, and the time to detect (TTD), measured
+from episode start to the first alert.
+
+\paragraph{Latency and resources.} Median and 95th percentile of each latency
+component and of $L_{\mathrm{e2e}}$; sensor delay distribution; active nodes
+and relationships; Neo4j and detector memory; graph-write throughput (events
+per second).
+
+\paragraph{Evidence and grounding.}
+\begin{itemize}
+\item \textbf{Evidence availability} $\mathrm{EA}=|E_{\mathrm{attack}}\cap S|/|E_{\mathrm{attack}}|$, computed over the attack edges of the episode up to alert time (labels are joined only at scoring time).
+\item \textbf{EVR} = supported factual claims / factual claims.
+\item \textbf{Claim coverage} $\mathrm{CC}$ = share of evidence items referenced by at least one supported claim. It catches reports that score a high EVR by saying very little.
+\item \textbf{Interpretive ratio} = interpretive statements / all statements. A rise in EVR accompanied by a rise in this ratio is not counted as an improvement.
+\item Unsupported and contradicted claims per report, and the share of claims supported outside the evidence.
+\item \textbf{Consistency}: mean Jaccard similarity of the supported-claim sets across three generations for the same alert.
+\item \textbf{Verifier precision and recall}, from a perturbation test: supported claims are altered in controlled ways (time shifted by 5 minutes, port changed, hop order swapped, a non-existent host substituted, a count tripled), and the verifier must label every altered claim contradicted or unsupported while still accepting the originals.
+\item \textbf{Extraction accuracy}: 50 reports are sampled and the claim extraction is checked by hand by both students, with disagreements resolved jointly.
+\end{itemize}
+
+\section{Experiments}
+\begin{table}[H]
+\centering\small
+\caption{Experiment configurations.}\label{tab:experiments}
+\begin{tabularx}{\linewidth}{@{}p{2.4cm}Xp{3.6cm}@{}}
+\toprule
+Experiment & Configuration & Primary outputs\\
+\midrule
+1. Detection & B0, B1, T1-S under Protocol S; T1-U under Protocol U; $W=30$ min; CIC-IDS2017 Mon, Tue, Thu, Fri; five seeds & P/R/F1, PR-AUC, incident detection, TTD\\
+2. Streaming latency & Replay at $\alpha\in\{1,10,60\}$ ($\alpha=1$ on a one-hour slice containing an attack); full pipeline including LLM on sampled alerts & p50/p95 per component and end to end; sensor delay\\
+3. Window study & $W\in\{5,10,30,60\}$ min for B1, T1-S, T1-U and evidence retrieval; per scenario class; plus a two-tier variant (window for detection, full history for evidence) & F1, PR-AUC, TTD, EA, active graph size, memory, write and detect latency\\
+4. Grounding & 60 alerts stratified by scenario class; conditions C1 (LLM given the alert only), C2 (LLM + KG evidence), C3 (C2 + verification and one regeneration); three generations each & EVR, CC, interpretive ratio, unsupported per report, consistency; verifier P/R; extraction accuracy\\
+5. Static vs streaming & Same data processed (a) as a whole-day batch with hourly snapshots and (b) as streaming replay & Detection, TTD, resources\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Testbed runs repeat Exp.~1, 3 and 4 on the four scenario classes, five
+repetitions each. All numbers are produced by scripts from logged runs, each
+tagged with a run identifier, configuration hash and code version.
+
+\section{Threats to Validity}
+\paragraph{Internal.} Replay speed-up changes load; latency is therefore always
+also reported at $\alpha=1$. Thresholds are fixed on validation data only.
+\paragraph{Construct.} EVR depends on claim extraction and on the verifier;
+both are measured directly (extraction audit, perturbation test) rather than
+assumed correct. Labels derived from an attack schedule may mislabel benign
+flows that coincide with an attack window; the label check bounds this.
+\paragraph{External.} CIC-IDS2017 is a 2017 testbed and the lab has four or five
+machines; results are framed as controlled-environment findings. The optional
+UWF-ZeekData22 run tests reconnaissance detection on independent data.
+\paragraph{Baseline fairness.} All detectors share data, splits, graph
+schema, feature set and tuning budget.
+\paragraph{Ethics and safety.} Attack traffic is generated only inside the
+isolated lab, behind the subnet and default-route guard; benchmark data is used
+under its published terms; only lab-internal addresses are sent to the LLM
+provider.

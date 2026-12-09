@@ -1,0 +1,236 @@
+\chapter{Design Decisions}\label{ch:decisions}
+
+This chapter closes the five decisions left open at the mid-semester stage, and
+records two further decisions forced by the project's resources: models must
+train on a CPU-only laptop, and the LLM stage uses a hosted API. Each decision
+lists the alternatives considered, the choice, and the reason.
+Table~\ref{tab:decisions} summarises them.
+
+\begin{table}[H]
+\centering\small
+\caption{Summary of decisions taken at the end of Project-I.}\label{tab:decisions}
+\begin{tabularx}{\linewidth}{@{}p{2.9cm}X@{}}
+\toprule
+Decision & Choice\\
+\midrule
+D1 Neo4j schema & \texttt{Host}, \texttt{Domain}, \texttt{Alert} nodes; one typed relationship per Zeek record (\texttt{CONNECTED\_TO}, \texttt{RESOLVED}, \texttt{HTTP\_REQUEST}, \texttt{TLS\_SESSION}, \texttt{SSH\_AUTH}) carrying event time, end time, UID and attributes; ground-truth labels stored outside the graph.\\
+D2 Detector & Three detectors on identical splits: per-flow Random Forest (reference), static snapshot E-GraphSAGE (KLAGE-style baseline), and TGN as a supervised edge classifier and as a self-supervised link-prediction anomaly detector.\\
+D3 Benchmark & CIC-IDS2017 raw captures re-processed with Zeek, labelled from the published attack schedule; UWF-ZeekData22 as an optional external check; UNSW-NB15 dropped.\\
+D4 Attack scenarios & Reconnaissance, SSH brute force, multi-hop lateral movement (SSH then SMB), large outbound transfer to a simulated external sink; scripted, repeated five times each, with a machine-readable mission log as ground truth.\\
+D5 Window policy & Event-time sliding window, $W\in\{5,10,30,60\}$ min, 60 s slide; logical expiry by indexed time predicate (no deletion); watermark with 60 s allowed lateness; late events still enter history.\\
+D6 LLM boundary & Hosted LLM behind a provider-agnostic client; the LLM stage runs on the analysis laptop, never inside the isolated testbed; temperature 0; model version logged.\\
+D7 Compute budget & CPU-only training; day-level processing; CIC-IDS2017 days Monday, Tuesday, Thursday and Friday; Wednesday (DoS) optional.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% --------------------------------------------------------------------- D1
+\section{D1: Final Neo4j Schema}\label{sec:dec-schema}
+\paragraph{Alternatives.}
+(a) One relationship per Zeek record (event-level graph). (b) Aggregated
+relationships, one per host pair per time bucket, with counters. (c) Flows as
+nodes (reified events), so that alerts and claims can point at them.
+
+\paragraph{Decision.} Option (a), with the design in
+Figure~\ref{fig:schema}. Each Zeek record becomes exactly one relationship
+between two \texttt{Host} nodes, or between a \texttt{Host} and a
+\texttt{Domain} for DNS. Every relationship carries \texttt{event\_id},
+\texttt{uid} (the Zeek connection identifier), \texttt{event\_time},
+\texttt{end\_time} and the attributes of its log type. Alerts are nodes linked
+to the hosts they involve and store the identifiers of the events they flag.
+
+\paragraph{Reasons.}
+Verification needs to answer questions such as ``did B open an SSH session to C
+at 10:03:42?'', which requires individual events; aggregation (b) loses them.
+Reifying flows as nodes (c) doubles the node count and slows the most frequent
+query (time-ordered paths between hosts) for little gain, because alerts can
+reference events by identifier. Neo4j~5 supports range indexes on relationship
+properties~\cite{neo4jmanual}, so time-bounded queries over relationships
+remain efficient.
+
+\paragraph{Label isolation.} Ground-truth labels are written to a separate
+Parquet file keyed by \texttt{event\_id}, never into the graph. The evidence
+retrieval and LLM stages read only the graph, so they cannot see labels; this
+removes a leakage path that would otherwise inflate every grounding metric.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\footnotesize}]
+\node[kgbox,text width=2.6cm] (h1) at (0,0)    {\textbf{Host}\\\scriptsize ip, is\_internal, first\_seen, last\_seen};
+\node[kgbox,text width=2.6cm] (h2) at (9.5,0)  {\textbf{Host}\\\scriptsize (same label)};
+\node[kgbox,text width=2.2cm] (d)  at (0,-4.2) {\textbf{Domain}\\\scriptsize name};
+\node[rbox,text width=3.2cm]  (a)  at (9.5,-4.2){\textbf{Alert}\\\scriptsize alert\_id, detector, score, event\_time, W, event\_ids};
+\draw[arr] (h1.20) -- node[above,font=\scriptsize,align=center]{:CONNECTED\_TO \{event\_time, end\_time, uid, proto, service,\\ dst\_port, duration, orig\_bytes, resp\_bytes, conn\_state\}} (h2.160);
+\draw[arr] (h1.-20) -- node[below,font=\scriptsize,align=center]{:HTTP\_REQUEST / :TLS\_SESSION / :SSH\_AUTH\\\{event\_time, end\_time, uid, log-specific fields\}} (h2.-160);
+\draw[arr] (h1) -- node[left,font=\scriptsize,align=right]{:RESOLVED\\\{event\_time, uid,\\query, answers\}} (d);
+\draw[arr] (a) -- node[right,font=\scriptsize]{:INVOLVES} (h2);
+\end{tikzpicture}
+\caption{Final temporal KG schema (D1). Every relationship is one Zeek record and keeps its event time, end time and UID. An alert has one \texttt{:INVOLVES} relationship to each host it concerns (one shown). Labels are not stored in the graph.}\label{fig:schema}
+\end{figure}
+
+% --------------------------------------------------------------------- D2
+\section{D2: Detectors}\label{sec:dec-detector}
+\paragraph{Alternatives.}
+Graph-BERT reproduction (as in KLAGE~\cite{belcastro2026klage}); a static
+edge-classifying GNN on window snapshots; TGN~\cite{rossi2020tgn}; Euler-style
+temporal link prediction~\cite{king2023euler}; EdgeTorrent-style streaming
+embeddings~\cite{king2023edgetorrent}.
+
+\paragraph{Decision.} Three detectors, all trained and tested on identical
+splits:
+\begin{enumerate}
+\item \textbf{B0, per-flow Random Forest.} A non-graph reference on Zeek
+conn-record features. Any graph method must beat it to justify the graph.
+\item \textbf{B1, static snapshot E-GraphSAGE}~\cite{lo2022egraphsage}. Snapshots
+of the active window are pulled from Neo4j and each flow (edge) is classified.
+This is the ``KLAGE-style'' static baseline: same network KG, no temporal
+memory.
+\item \textbf{T1, TGN}~\cite{rossi2020tgn}, implemented with PyTorch
+Geometric~\cite{fey2019pyg}, used in two modes: (T1-S) a supervised edge
+classifier on the memory-based embeddings, and (T1-U) a self-supervised
+temporal link predictor trained on benign traffic only, whose anomaly score for
+an edge is one minus its predicted probability, following the reframing in
+Euler~\cite{king2023euler}.
+\end{enumerate}
+
+\paragraph{Reasons.}
+Graph-BERT is a node-level model trained on sampled subgraphs; adapting it to
+edge-level flow classification and reproducing KLAGE's undisclosed
+preprocessing would consume the semester without testing any research
+question. E-GraphSAGE was designed precisely for flow-edge classification with
+edge features and is a common GNN baseline for flow
+data~\cite{lo2022egraphsage,bilot2023gnnids}. TGN maps one-to-one onto the
+streaming design, because each Kafka event is one memory update, and its PyTorch
+Geometric implementation runs on a CPU. The self-supervised mode (T1-U) matters
+because supervised scores on a benchmark with known attack classes can overstate
+real-world performance; a model that has only ever seen benign traffic gives the
+more honest reading of RQ1. EdgeTorrent targets billion-edge provenance graphs
+and is unnecessary at this scale.
+
+% --------------------------------------------------------------------- D3
+\section{D3: Benchmark Data}\label{sec:dec-data}
+\paragraph{Alternatives.}
+CIC-IDS2017~\cite{sharafaldin2018cicids} distributed CSV features;
+CIC-IDS2017 raw captures re-processed with Zeek;
+UNSW-NB15~\cite{moustafa2015unsw}; UWF-ZeekData22~\cite{bagui2023uwfzeek}.
+
+\paragraph{Decision.}
+The primary benchmark is CIC-IDS2017, re-processed from the raw packet captures
+with Zeek, using the Monday (benign), Tuesday (FTP and SSH brute force),
+Thursday (web attacks, and an infiltration in which a compromised internal host
+scans the other clients) and Friday (botnet, port scans, DDoS)
+captures~\cite{unb2017cicids}. Flow labels are assigned from the published
+attack schedule by matching attacker and victim addresses within each attack
+time window. UWF-ZeekData22 is an optional second dataset for external
+validity, used only if time permits. UNSW-NB15 is dropped.
+
+\paragraph{Reasons.}
+\begin{itemize}
+\item The pipeline consumes Zeek's conn, dns, http, ssl and ssh logs. The
+distributed CIC-IDS2017 CSVs are CICFlowMeter features with no DNS, HTTP, TLS
+or SSH records, so they cannot populate the KG or support verification.
+Re-processing the captures yields exactly the telemetry the system would see in
+deployment.
+\item Engelen et al.\ documented flow-extraction and labelling problems in the
+distributed CIC-IDS2017 files~\cite{engelen2021cicids}; re-labelling from the
+attack schedule sidesteps the flawed labels while keeping a widely used
+benchmark.
+\item The Thursday infiltration, where an internal Windows Vista host is
+compromised and then scans the other clients~\cite{unb2017cicids}, is the
+closest public analogue of lateral movement in the dataset.
+\item UWF-ZeekData22 is natively Zeek and labelled with MITRE ATT\&CK
+tactics~\cite{bagui2023uwfzeek}; its publicly released CSV subset keeps
+only reconnaissance and discovery tactics, so it suits an external check of
+reconnaissance detection rather than the full study.
+\item UNSW-NB15 adds a third preprocessing pipeline without adding a scenario
+class the other two lack.
+\end{itemize}
+
+\paragraph{Known risks.}
+In the captures, external attackers appear behind the firewall's internal
+address (the published path runs from the attacker through the firewall to the
+victim)~\cite{unb2017cicids}, and the schedule gives local times without a time
+zone. The labeller must therefore verify both the observed attacker address and
+the clock offset empirically, for example by locating the brute-force traffic
+peak, before any label is trusted. The verification outcome is reported in
+Section~\ref{sec:labelcheck}.
+
+% --------------------------------------------------------------------- D4
+\section{D4: Controlled Attack Scenarios}\label{sec:dec-scenarios}
+\paragraph{Decision.}
+Four scenario classes run on the isolated 4--5 PC testbed, each repeated five
+times with benign traffic running continuously (Table~\ref{tab:scenarios}).
+Every scenario is launched by a runner that writes a machine-readable mission
+log (start, end, source, destinations, technique) in the style of the mission
+logs used to label UWF-ZeekData22~\cite{bagui2023uwfzeek}; labels for testbed
+data are derived from these logs only.
+
+\begin{table}[H]
+\centering\small
+\caption{Fixed testbed scenarios (D4). All tools run only against addresses in the lab subnet.}\label{tab:scenarios}
+\begin{tabularx}{\linewidth}{@{}p{2.3cm}Xp{3.4cm}@{}}
+\toprule
+Scenario & Procedure & Expected KG pattern\\
+\midrule
+Reconnaissance & Host discovery and TCP service scan of the lab subnet from the attacker node & High fan-out, many short or rejected connections\\
+SSH brute force & Repeated password attempts against a test account on the server node using a small word list & Repeated \texttt{SSH\_AUTH} failures, then one success\\
+Lateral movement & With credentials, attacker $\rightarrow$ A (SSH) $\rightarrow$ B (SSH) $\rightarrow$ server (SMB), each hop started within minutes of the previous one & Time-ordered chain of new host pairs\\
+Outbound transfer & Large HTTP upload from an internal host to a sink on a separate ``external'' address range inside the lab & Rare destination, large \texttt{orig\_bytes}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Reasons.} The four classes match the patterns already designed in
+the mid-semester report, and each exercises a different claim type in
+verification (fan-out counts, authentication outcomes, path ordering, byte
+volumes). Scripted runners make the scenarios reproducible and the ground truth
+exact. A safety guard refuses to run any scenario if a target lies outside the
+configured lab subnet or if the host has a default route to the Internet.
+
+% --------------------------------------------------------------------- D5
+\section{D5: Active-Window Retention and Update Policy}\label{sec:dec-window}
+\paragraph{Alternatives.} Tumbling versus sliding windows; physical deletion,
+flagging, or query-time (logical) expiry; processing-time versus event-time
+windows.
+
+\paragraph{Decision.} An event-time sliding window of length
+$W\in\{5,10,30,60\}$ minutes, advanced every 60 s, with logical expiry: the
+graph keeps all history, and ``active'' means $t-W<\tau\le t$, evaluated by an
+indexed predicate on \texttt{event\_time}. A watermark trails the largest
+observed end time by an allowed lateness of 60 s; events arriving later still
+enter the historical graph and are counted as late.
+
+\paragraph{Reasons.}
+Physical deletion would destroy the history that verification and evidence
+retrieval rely on. Flagging requires writing to every relationship twice (on
+entry and expiry), doubling write load for no query benefit. Event time, not
+processing time, must define the window so that replay at any speed-up produces
+the same graph. Sliding (rather than tumbling) windows avoid splitting an attack
+chain across a boundary, which was one of the motivations for streaming in the
+first place. The watermark is needed because Zeek reports a connection only when
+it ends, so records reach the pipeline out of start-time order.
+
+\paragraph{How $W$ acts on each detector.}
+For B1, $W$ defines the snapshot. For T1, the node memory is continuous, and
+$W$ bounds the temporal neighbourhood sampled when computing embeddings. For
+evidence retrieval, $W$ bounds the default look-back, with an alert-time
+``two-tier'' query into full history measured separately (Exp.~3).
+
+% --------------------------------------------------------------------- D6, D7
+\section{D6: LLM Deployment Boundary}
+The LLM is called through a provider-agnostic client (Anthropic, OpenAI or
+Google, chosen by configuration), at temperature 0, with the exact model
+identifier logged for every call. Because the testbed has no external
+connectivity, the LLM stage runs on the analysis laptop: evidence is exported
+from the testbed's graph as structured JSON and only lab-internal addresses
+leave the lab. End-to-end latency including the LLM (Exp.~2) is therefore
+measured on benchmark replay on the laptop, where network access does not
+conflict with live attack traffic.
+
+\section{D7: Compute Budget}
+All models train on a CPU-only laptop. Each capture day is processed separately,
+and TGN is trained with mini-batches of consecutive events in chronological
+order. If a full day is too large for the time budget, a pre-registered
+subsample (the full attack windows plus a fixed fraction of benign hours) is
+used and reported as such. Neo4j and Kafka run in containers with fixed memory
+limits so that resource measurements are comparable across runs.

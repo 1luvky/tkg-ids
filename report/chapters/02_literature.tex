@@ -1,0 +1,192 @@
+\chapter{Literature Review and Positioning}\label{ch:lit}
+
+\section{Research Lines}
+The relevant work falls into four lines (Table~\ref{tab:lines}). For each paper
+we record what it has already solved and the limitation that matters for this
+project. Compared with the mid-semester survey, this chapter adds two works
+that settle design decisions (E-GraphSAGE~\cite{lo2022egraphsage} as the static
+baseline and the CIC-IDS2017 audit by Engelen et al.~\cite{engelen2021cicids}),
+and revises the positioning against DeepFaith~\cite{phan2026deepfaith}, whose
+testbed also uses Zeek network telemetry.
+
+\begin{table}[H]
+\centering\small
+\caption{Research lines relevant to the project.}\label{tab:lines}
+\begin{tabularx}{\linewidth}{@{}p{2.6cm}p{3.0cm}XX@{}}
+\toprule
+Line & Key works & Already solved & What remains\\
+\midrule
+KG + XAI + LLM & KLAGE~\cite{belcastro2026klage} & Network KG, Graph-BERT, LIME and LLM reporting in one pipeline & Continuous, temporal operation and its cost\\
+Temporal / streaming graph IDS & KAIROS~\cite{cheng2024kairos}, EdgeTorrent~\cite{king2023edgetorrent}, Euler~\cite{king2023euler}, TGN~\cite{rossi2020tgn}, PROVEX~\cite{dhanuka2025provex} & Temporal graph learning, streaming edge processing, lateral-movement detection, detector explanations & Network telemetry $\rightarrow$ queryable temporal KG $\rightarrow$ verified incident reasoning\\
+LLM evidence / verification & OCR-APT~\cite{aly2025ocrapt}, DeepFaith~\cite{phan2026deepfaith}, KGV~\cite{wu2026kgv} & Stage-validated attack stories, claim-level faithfulness checking, KG-based CTI claim verification & Verification against a full, queryable temporal network graph rather than only the evidence given to the LLM\\
+Foundations & Jia~\cite{jia2018kg}, Sikos~\cite{sikos2023ckg}, Bilot~\cite{bilot2023gnnids}, E-GraphSAGE~\cite{lo2022egraphsage} & KG construction, ontologies, GNN-IDS taxonomy, flow-edge classification & Not direct competitors\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{KG, Explainability and LLM Reporting}
+\paragraph{KLAGE~\cite{belcastro2026klage}.}
+Builds enriched knowledge graphs from network logs, encodes communication
+patterns with Graph-BERT, explains predictions with LIME, and uses structured
+prompts to generate threat reports. It reports classification accuracy above
+84\% and evaluates reports by ablation, LLM-based assessment and expert review.
+It is the closest baseline because it is network-level and covers detection and
+reporting in one pipeline; its graph is built in batch, and it does not study
+continuous operation or the cost of temporal context.
+
+\section{Temporal and Streaming Graph Intrusion Detection}
+\paragraph{KAIROS~\cite{cheng2024kairos}.}
+A provenance-based IDS whose GNN encoder--decoder learns the temporal evolution
+of structural changes in a whole-system provenance graph, scores each system
+event, and reconstructs compact attack-summary graphs. It addresses scope,
+attack agnosticity, timeliness and attack reconstruction together. Its graph is
+host-level provenance, not network flows, and it does not generate
+natural-language reports.
+
+\paragraph{EdgeTorrent~\cite{king2023edgetorrent}.}
+An anomaly-based IDS for provenance graphs that embeds a stream of edges with a
+high-performance message-passing network and runs faster than real time. It is
+the closest streaming prior work, but operates on system provenance and has no
+LLM reasoning or evidence-verification stage.
+
+\paragraph{Euler~\cite{king2023euler}.}
+Abstracts network host logs into discrete temporal graphs and treats
+lateral-movement detection as anomalous edge detection via temporal link
+prediction, using a model-agnostic GNN stacked on a sequence encoder. With a
+lightweight alerting stage on the embeddings, precision on real-world traffic
+rises from 0.243 to 0.986. It is network-level and temporal, and directly
+inspires the self-supervised link-prediction detector used here
+(Section~\ref{sec:dec-detector}); it does not provide evidence retrieval, LLM
+reasoning or claim verification.
+
+\paragraph{TGN~\cite{rossi2020tgn}.}
+A general framework for learning on timestamped graph events with per-node
+memory and temporal graph operators. It is not security-specific; its memory
+and neighbourhood-sampling design is what makes the temporal-window study
+meaningful for a learned detector.
+
+\paragraph{PROVEX~\cite{dhanuka2025provex}.}
+Adds post-hoc explanations to KAIROS by adapting GraphMask, GNNExplainer and a
+variational temporal GNN explainer (VA-TGExplainer) to the temporal provenance
+setting, with an average explanation overhead of 3--5 seconds per event. It
+targets analyst trust through detector explanations rather than LLM evidence
+verification.
+
+\section{LLM Evidence Grounding and Verification}
+\paragraph{OCR-APT~\cite{aly2025ocrapt}.}
+Applies GNN-based subgraph anomaly detection to provenance graphs built from
+audit logs, then iterates over detected subgraphs with an LLM to reconstruct
+multi-stage attack stories, validating each stage before moving on. It is
+evaluated on DARPA TC3, OpTC and NODLINK. Its validation is part of sequential
+story generation over host audit data rather than queryable verification
+against a network graph.
+
+\paragraph{DeepFaith~\cite{phan2026deepfaith}.}
+Generates incident reports for multi-stage APT defence from a unified evidence
+representation (stage estimates, a graph explanation, timestamps and action
+rationale), splits each report into atomic claims, scores faithfulness as the
+fraction of claims supported by that evidence, and regenerates a report whose
+score falls below a threshold of 0.8. Using LLaMA-2-13B on an enterprise testbed
+whose provenance graphs fuse Auditd host data with Zeek network data, it
+reports faithfulness rising from 0.68 to 0.92, unsupported claims falling from
+0.32 to 0.08, and temporal consistency rising from 0.60 to 0.88.
+
+\emph{Implication for this project.} DeepFaith already combines Zeek telemetry,
+claim decomposition and a supported-claim fraction that is essentially the
+EVR metric. Neither ``claim verification'' nor ``uses network telemetry'' is
+therefore a differentiator. What remains distinct is (a) a \emph{network-level}
+graph built only from network telemetry, so the approach applies where host
+agents cannot be deployed; (b) verification by deterministic graph queries
+against the \emph{entire} temporal KG, which can tell a claim that is false from
+one that is true but absent from the evidence shown to the LLM; and (c) the
+measured trade-off between temporal context, detection, evidence availability,
+latency and memory. The faithfulness threshold of 0.8 is adopted for the
+regeneration step of this project so that the two designs can be compared on
+like terms.
+
+\paragraph{KGV~\cite{wu2026kgv}.}
+Uses an LLM to extract key claims from cyber-threat-intelligence (CTI) text and
+checks them against a knowledge graph whose nodes are paragraphs connected by
+semantic similarity; it also releases the CTI-200 credibility dataset. It links
+LLM claim extraction to KG verification, but verifies the credibility of CTI
+text, not incident reports derived from live telemetry.
+
+\section{Foundations, Baselines and Datasets}
+Jia et al.~\cite{jia2018kg} construct a cybersecurity knowledge base with
+entity extraction, ontology construction and path-ranking deduction.
+Sikos~\cite{sikos2023ckg} surveys cybersecurity knowledge graphs, their graph
+models, ontologies and applications. Bilot et al.~\cite{bilot2023gnnids}
+survey GNN-based intrusion detection across graph representations,
+architectures, datasets and evaluation strategies.
+E-GraphSAGE~\cite{lo2022egraphsage} extends GraphSAGE~\cite{hamilton2017graphsage}
+to use edge features for edge classification, so that individual network flows
+can be classified as benign or malicious; it is the static baseline chosen in
+Section~\ref{sec:dec-detector}.
+
+On datasets, Engelen et al.~\cite{engelen2021cicids} revisited the
+CIC-IDS2017~\cite{sharafaldin2018cicids} data-collection pipeline, found issues
+in its flow extraction and labelling, and released corrections; this is the
+main reason the project re-derives its own flows and labels from the raw
+captures rather than using the distributed CSV features
+(Section~\ref{sec:dec-data}). UWF-ZeekData22~\cite{bagui2023uwfzeek} is a
+network dataset collected as Zeek logs and labelled with MITRE ATT\&CK tactics,
+which makes it a natural external check for a Zeek-based pipeline.
+
+\section{Comparative Analysis}
+Table~\ref{tab:capability} compares the principal systems. It should be read
+carefully: every column is covered by at least one prior work. The project is
+distinguished by the combination in the last row together with the
+temporal-context study, not by any single capability.
+
+\begin{table}[H]
+\centering\small
+\caption{Capability comparison (Y = central, P = partial, -- = absent). OCR-APT is marked partial for a queryable KG because it builds causal subgraphs around anomalous nodes with graph-database queries; DeepFaith is partial for network level because its testbed fuses Zeek network data with host audit data.}\label{tab:capability}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Work & \makecell{Network\\level} & \makecell{Temporal\\graph} & Streaming & \makecell{Queryable\\KG} & \makecell{LLM\\report} & \makecell{Claim\\verification}\\
+\midrule
+KLAGE~\cite{belcastro2026klage}        & Y & -- & -- & Y & Y & --\\
+KAIROS~\cite{cheng2024kairos}          & -- & Y & P & -- & -- & --\\
+EdgeTorrent~\cite{king2023edgetorrent} & -- & Y & Y & -- & -- & --\\
+Euler~\cite{king2023euler}             & Y & Y & P & -- & -- & --\\
+PROVEX~\cite{dhanuka2025provex}        & -- & Y & P & -- & -- & --\\
+OCR-APT~\cite{aly2025ocrapt}           & -- & P & -- & P & Y & P\\
+DeepFaith~\cite{phan2026deepfaith}     & P & P & -- & -- & Y & Y\\
+KGV~\cite{wu2026kgv}                   & -- & -- & -- & Y & P & Y\\
+\midrule
+This project                           & Y & Y & Y & Y & Y & Y\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Corrections to the Mid-Semester References}
+Re-checking every reference against its publisher, arXiv or DBLP record found
+the errors listed in Table~\ref{tab:errata}; the bibliography of this report
+uses the corrected records.
+
+\begin{table}[H]
+\centering\small
+\caption{Reference corrections relative to the mid-semester report.}\label{tab:errata}
+\begin{tabularx}{\linewidth}{@{}p{2.4cm}X@{}}
+\toprule
+Reference & Correction\\
+\midrule
+KLAGE & Full title, all five authors, volume 176, article 108160 and DOI added; ``KLAGE'' is the method name, not part of the article title.\\
+EdgeTorrent & Fifth author is Taesung Lee (the mid-semester list had ``T.~Taylor''); pages 77--91 and DOI added.\\
+KGV & Venue changed from IEEE TMC (not confirmable) to AAAI 2026 as stated on the arXiv v2 record; exact title used.\\
+DeepFaith & Exact title, full author list and arXiv identifier 2607.24348 added.\\
+PROVEX & Exact title and arXiv identifier 2512.18199 added.\\
+Euler & Volume, issue, article number and DOI added; the journal article extends an NDSS 2022 paper.\\
+KAIROS & Author ``Yan Wang'' as in the paper; pages 3533--3551 added.\\
+OCR-APT & Author list and DOI added.\\
+Bilot et al., Sikos & Pages, issue and DOIs added.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Identified Research Gap}
+The individual components are established. The defensible direction is to
+build and evaluate one continuously constructed, network-level, queryable
+temporal KG that serves both streaming detection and graph-query verification
+of LLM incident reports, and to measure how much temporal context each of these
+uses actually needs.

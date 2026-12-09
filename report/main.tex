@@ -1,0 +1,191 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------------------------------------------------------------- packages
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}            % Times, matching the mid-semester report
+\usepackage[scaled=0.9]{helvet}
+\usepackage{courier}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,multirow,array,makecell}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,decorations.pathreplacing}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\bibname}{References}
+\onehalfspacing
+\setlength{\parskip}{4pt}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+
+% ------------------------------------------------- chapter style (mid-sem)
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\centering}
+  {\large CHAPTER \thechapter}{4pt}{\Large\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% --------------------------------------------------------------- listings
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,
+  backgroundcolor=\color{black!3},rulecolor=\color{black!25}}
+
+% ------------------------------------------------------- result plumbing
+% The implementation writes LaTeX fragments into results/. When a fragment
+% exists it is included; otherwise a clearly marked "pending" box is shown.
+% No number in this report is typed by hand.
+\definecolor{pendingfg}{HTML}{8A5A00}
+\definecolor{pendingbg}{HTML}{FFF6E0}
+\newtcolorbox{pendingbox}{colback=pendingbg,colframe=pendingfg!60,
+  boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small}
+\newcommand{\pending}[1]{%
+  \begin{pendingbox}\textbf{Result pending.} #1 This slot is filled
+  automatically from the experiment logs; no value is reported until it has
+  been measured.\end{pendingbox}}
+% \resulttable{file}{caption}{label}{what produces it}
+\newcommand{\resulttable}[4]{%
+  \IfFileExists{results/#1.tex}{%
+    \begin{table}[H]\centering\small\caption{#2}\label{#3}\input{results/#1.tex}\end{table}}%
+  {\pending{Table: #2 Produced by #4 (expected file \texttt{results/\detokenize{#1}.tex}).}}}
+% \resultfigure{file}{caption}{label}{what produces it}
+\newcommand{\resultfigure}[4]{%
+  \IfFileExists{results/#1.pdf}{%
+    \begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{results/#1.pdf}\caption{#2}\label{#3}\end{figure}}%
+  {\pending{Figure: #2 Produced by #4 (expected file \texttt{results/\detokenize{#1}.pdf}).}}}
+% \resulttext{file}{what produces it}: discussion paragraphs written after results
+\newcommand{\resulttext}[2]{%
+  \IfFileExists{results/#1.tex}{\input{results/#1.tex}}%
+  {\pending{Discussion of #2 is written only after the numbers exist.}}}
+
+% TikZ styles shared by the figures
+\tikzset{
+  box/.style={draw,rounded corners=2pt,align=center,font=\footnotesize,minimum height=8mm,inner sep=3pt,fill=white},
+  kgbox/.style={box,fill=blue!6},
+  rbox/.style={box,fill=green!6},
+  arr/.style={-{Stealth[length=2mm]},thick},
+  darr/.style={-{Stealth[length=2mm]},thick,dashed}
+}
+
+\begin{document}
+
+% ============================================================ title page
+\begin{titlepage}
+\centering
+{\large\bfseries B.TECH. PROJECT (PROJECT-I) END-SEMESTER REPORT ON}\\[14pt]
+{\LARGE\bfseries Streaming Network-Level Temporal Knowledge Graph for Intrusion Detection and Evidence-Grounded Incident Reasoning\par}
+\vspace{1.6cm}
+{\large Submitted By}\\[6pt]
+{\large Lucky Chaudhary \quad (2023UIN3341)}\\
+{\large Mayank Singh \quad (2023UIN3351)}\\[1.4cm]
+{\large Under the Guidance of}\\[6pt]
+{\large\bfseries Satish Kumar Singh}\\
+{\large Assistant Professor}\\[1.6cm]
+{\large Department of Information Technology}\\[4pt]
+{\large\bfseries NETAJI SUBHAS UNIVERSITY OF TECHNOLOGY}\\
+{\large NEW DELHI-110078}\\[1.2cm]
+{\large Project-I in partial fulfillment of the requirement for the award of\\ B.Tech.\ in Information Technology}\\[1.2cm]
+{\large December 2026}
+\end{titlepage}
+
+\pagenumbering{roman}
+
+% ============================================================ certificate
+\chapter*{Certificate}
+\addcontentsline{toc}{chapter}{Certificate}
+Certified that \textbf{Lucky Chaudhary} (2023UIN3341) and \textbf{Mayank Singh}
+(2023UIN3351) have carried out their project work presented in this report
+entitled ``Streaming Network-Level Temporal Knowledge Graph for Intrusion
+Detection and Evidence-Grounded Incident Reasoning'' for the award of Bachelor
+of Technology, Department of Information Technology, Netaji Subhas University of
+Technology, New Delhi, under my supervision. The report embodies results of
+original work, and studies are carried out by the students themselves, and the
+contents of the report do not form the basis for the award of any other degree
+to the candidates or to anybody else from this or any other
+University/Institution.
+
+\vspace{2.5cm}
+\noindent Date: \hfill Satish Kumar Singh\\
+\hspace*{\fill}Assistant Professor\\
+\hspace*{\fill}NSUT
+
+% ======================================================== acknowledgement
+\chapter*{Acknowledgement}
+\addcontentsline{toc}{chapter}{Acknowledgement}
+We would like to express our gratitude and appreciation to all those who made
+it possible to complete this stage of the project. Special thanks to our
+project supervisor, Satish Kumar Singh, whose help, stimulating suggestions and
+encouragement helped us to shape the research direction of this work.
+
+We also sincerely thank our colleagues for the time spent reviewing the
+literature with us, discussing the proposed pipeline, and proofreading this
+report.
+
+\vspace{1.5cm}
+\noindent Lucky Chaudhary \hfill Mayank Singh
+
+% ================================================================ abstract
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\input{chapters/00_abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\chapter*{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+\begin{tabular}{@{}ll@{}}
+APT & Advanced Persistent Threat\\
+CC & Claim Coverage\\
+CTI & Cyber Threat Intelligence\\
+EA & Evidence Availability\\
+EVR & Evidence Verification Rate\\
+GNN & Graph Neural Network\\
+IDS & Intrusion Detection System\\
+KG & Knowledge Graph\\
+LLM & Large Language Model\\
+PR-AUC & Area Under the Precision--Recall Curve\\
+RQ & Research Question\\
+SOC & Security Operations Centre\\
+TGN & Temporal Graph Network\\
+TTD & Time to Detect\\
+UID & Zeek connection unique identifier\\
+\end{tabular}
+
+\clearpage
+\pagenumbering{arabic}
+
+\input{chapters/01_introduction}
+\input{chapters/02_literature}
+\input{chapters/03_problem}
+\input{chapters/04_decisions}
+\input{chapters/05_design}
+\input{chapters/06_protocol}
+\input{chapters/07_results}
+\input{chapters/08_conclusion}
+
+\clearpage
+\addcontentsline{toc}{chapter}{References}
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+
+\end{document}

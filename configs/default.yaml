@@ -1,0 +1,79 @@
+# Every tunable lives here. Experiments override keys via configs/<exp>.yaml
+# or --set a.b=value. The canonical hash of the merged config is logged per run.
+paths:
+  data: data
+  pcaps: data/pcaps
+  zeek_logs: data/zeek
+  events: data/events
+  labels: data/labels
+  runs: runs
+  results_tex: report/results
+  llm_cache: data/llm_cache
+
+dataset:
+  name: cicids2017
+  days: [monday, tuesday, thursday, friday]   # D7; wednesday optional
+  min_free_disk_gb: 80
+
+zeek:
+  image: zeek/zeek:7.0.5
+  logs: [conn, dns, http, ssl, ssh]
+
+labels:
+  slack_s: 60                                  # section 6.1
+  schedule: configs/cicids2017_schedule.yaml
+
+kafka:
+  bootstrap: localhost:9092
+  topic: events.normalised
+  partitions: 3
+  graph_writer_group: tkg-graph-writer
+  detector_group: tkg-detector
+
+neo4j:
+  uri: bolt://localhost:7687
+  database: neo4j
+
+replay:
+  alpha: 60
+  start: null
+  end: null
+
+graph_writer:
+  batch_max_events: 1000                       # section 5.4
+  batch_max_ms: 200
+
+window:
+  W_min: 30                                    # default W (Exp 1)
+  W_grid_min: [5, 10, 30, 60]                  # Exp 3
+  slide_s: 60
+  allowed_lateness_s: 60
+
+detect:
+  seeds: [0, 1, 2, 3, 4]
+  split: {train: 0.6, val: 0.2, test: 0.2}
+  tgn_batch: 200
+  unsup_target_fpr: 0.01
+  alert_merge_s: 60
+  subsample:
+    enabled: false                             # pre-registered: all episodes + every 4th benign hour
+    benign_hour_stride: 4
+
+llm:
+  temperature: 0
+  max_tokens: 1500
+  regen_evr_threshold: 0.8
+
+verify:
+  time_tol_s: 1
+  time_tol_minute_s: 60
+  count_tol: 0.10
+  volume_tol: 0.10
+  fanout_tol: 0.10
+
+exp4:
+  n_alerts: 60
+  generations: 3
+  seed: 2026
+  bootstrap_iters: 2000
+  audit_reports: 50

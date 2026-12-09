@@ -1,0 +1,59 @@
+\chapter{Results}\label{ch:results}
+
+\section{Status at the End of Project-I}
+Project-I ends with a complete design and protocol; no component has been run.
+Every table and figure in this chapter is produced by the experiment code,
+which writes LaTeX fragments into the \texttt{results/} folder of this report.
+Until a fragment exists, its slot shows a ``Result pending'' box. No number in
+this chapter is entered by hand.
+
+\IfFileExists{results/status.tex}{\input{results/status.tex}}{%
+\begin{table}[H]
+\centering\small
+\caption{Implementation status at the end of Project-I.}\label{tab:status}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Element & State & Status\\
+\midrule
+Literature and positioning & 12 works reviewed, references re-verified, positioning revised & Done\\
+Architecture & Ten stages; interfaces and data flow specified (Chapter~\ref{ch:design}) & Frozen\\
+Neo4j schema (D1) & Node, relationship and index design fixed & Frozen\\
+Detectors (D2) & B0, B1, T1-S, T1-U specified & Frozen\\
+Benchmark (D3) & CIC-IDS2017 via Zeek; labelling rules fixed & Frozen\\
+Scenarios (D4) & Four classes, runners and mission-log format fixed & Frozen\\
+Window policy (D5) & Event-time sliding window with watermark & Frozen\\
+Protocol & Splits, thresholds, metrics, five experiments & Frozen\\
+Implementation & Normaliser, replay, graph writer, detectors, verifier & Not started\\
+Testbed & Hardware roles planned & Not assembled\\
+\bottomrule
+\end{tabularx}
+\end{table}}
+
+\section{Label Verification}\label{sec:labelcheck}
+\resulttable{label_check}{Benchmark label check: observed attacker addresses, clock offset, and per-class proportions compared with the corrected CIC-IDS2017 release.}{tab:labelcheck}{the labeller's verification step}
+
+\section{Experiment 1: Detection Performance}
+\resulttable{exp1_detection}{Flow-level detection on CIC-IDS2017 (mean $\pm$ standard deviation over five seeds).}{tab:exp1}{Experiment 1}
+\resulttable{exp1_incident}{Incident-level detection rate and time to detect per scenario class.}{tab:exp1inc}{Experiment 1}
+\resulttext{exp1_discussion}{Experiment 1}
+
+\section{Experiment 2: Streaming Latency}
+\resulttable{exp2_latency}{Latency components (p50 / p95) at each replay speed-up.}{tab:exp2}{Experiment 2}
+\resultfigure{exp2_latency_cdf}{Distribution of end-to-end latency and of sensor delay.}{fig:exp2}{Experiment 2}
+
+\section{Experiment 3: Temporal-Window Study}
+\resulttable{exp3_window}{Effect of the active window $W$ on detection, evidence availability, latency and memory.}{tab:exp3}{Experiment 3}
+\resultfigure{exp3_tradeoff}{Measured trade-off between window size, detection quality, evidence availability and cost.}{fig:exp3}{Experiment 3}
+\resulttext{exp3_discussion}{Experiment 3}
+
+\section{Experiment 4: Evidence Grounding}
+\resulttable{exp4_grounding}{Grounding metrics for conditions C1--C3 (60 alerts, three generations each).}{tab:exp4}{Experiment 4}
+\resulttable{exp4_verifier}{Verifier precision and recall under controlled perturbations, and claim-extraction accuracy.}{tab:exp4ver}{Experiment 4}
+\resulttext{exp4_example}{an example verified incident report}
+\resulttext{exp4_discussion}{Experiment 4}
+
+\section{Experiment 5: Static versus Streaming}
+\resulttable{exp5_static_vs_stream}{Batch (hourly snapshot) versus streaming operation on the same data.}{tab:exp5}{Experiment 5}
+
+\section{Testbed Runs}
+\resulttable{testbed_summary}{Testbed results per scenario class (five repetitions).}{tab:testbed}{the testbed runs}

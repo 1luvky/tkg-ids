@@ -1,0 +1,163 @@
+\chapter{System Design}\label{ch:design}
+
+\section{Architecture}
+Figure~\ref{fig:arch} shows the implementation-level architecture. Two
+independent Kafka consumer groups read the same normalised event topic: the
+graph writer maintains the temporal KG in Neo4j, and the streaming detector
+maintains TGN state in memory. Both use one shared function that maps an event
+to a graph edge, so the detector's input is by construction the same set of
+relationships that the KG stores. The static baseline and all evidence
+retrieval read from Neo4j.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\footnotesize}]
+\node[box,text width=2.4cm] (src)   at (0.4,0)   {Benchmark captures or testbed mirror};
+\node[box,text width=2.2cm] (zeek)  at (3.6,0)   {Zeek\\conn, dns, http, ssl, ssh};
+\node[box,text width=2.4cm] (norm)  at (6.9,0)   {Normaliser\\common schema, entity resolution};
+\node[box,text width=3.3cm] (kafka) at (10.8,0)  {Kafka topic\\{\scriptsize\texttt{events.normalised}}\\key = src entity};
+\node[box,text width=2.4cm] (tgn)   at (1.8,-2.4) {Streaming detector (TGN)};
+\node[box,text width=3.0cm] (static)at (5.8,-2.4) {Static baseline\\(snapshot of $G^W_t$)};
+\node[kgbox,text width=2.4cm] (kg)  at (10.8,-2.4){Neo4j\\temporal KG};
+\node[rbox,text width=2.4cm] (alert)at (3.5,-4.6) {Alert\\aggregation};
+\node[rbox,text width=2.4cm] (ret)  at (7.2,-4.6) {Evidence retrieval (Cypher)};
+\node[rbox,text width=2.6cm] (llm)  at (10.8,-4.6){LLM report + claim extraction};
+\node[rbox,text width=2.6cm] (ver)  at (10.8,-6.6){Verifier (Cypher templates)};
+\node[rbox,text width=2.4cm] (rep)  at (7.2,-6.6) {Verified report + metrics};
+\draw[arr] (src)--(zeek); \draw[arr] (zeek)--(norm); \draw[arr] (norm)--(kafka);
+\draw[arr] (kafka)--(kg);
+\draw[arr] (kafka.south west)--(tgn.north east);
+\draw[arr] (kg)--(static);
+\draw[arr] (tgn)--(alert); \draw[arr] (static)--(alert);
+\draw[arr] (alert)--(ret); \draw[arr] (ret)--(llm); \draw[arr] (llm)--(ver); \draw[arr] (ver)--(rep);
+\draw[darr] (kg.south) -- ++(0,-0.75) -| (ret.north);
+\draw[darr] (kg.east) -- ++(0.6,0) |- (ver.east);
+\end{tikzpicture}
+\caption{Implementation architecture. Dashed arrows: the KG as evidence source for retrieval and as the ground truth for verification.}\label{fig:arch}
+\end{figure}
+
+\section{Telemetry and Normalisation}
+Zeek~\cite{paxson1999bro,zeekdocs} is run offline on the benchmark captures and
+live on the testbed's monitoring node, writing JSON logs. A normaliser maps
+each record to the common event schema of the mid-semester report, extended
+with one field, \texttt{end\_time}, the time at which the record could first
+have been written (connection start plus duration for \texttt{conn.log};
+equal to the start time for the other logs). Records that share a Zeek UID are
+linked through \texttt{uid}, so a DNS, HTTP, TLS or SSH record can be joined to
+its underlying connection. The event identifier is derived deterministically
+from the log type, UID and record offset, so re-running the normaliser yields
+identical identifiers.
+
+\section{Replay and the Corrected Latency Model}
+The replayer sorts records by \texttt{end\_time}, not start time, and emits
+each at the wall-clock instant corresponding to its end time divided by the
+speed-up factor $\alpha$. This reproduces what a live sensor does: a
+30-minute SSH session appears in the stream 30 minutes after it began.
+
+The mid-semester latency model measured end-to-end latency from event start,
+which would count the connection's own duration as pipeline delay. The
+corrected model measures from the moment the record becomes available:
+\begin{equation}
+L_{\mathrm{e2e}} = t_r - t_{\mathrm{avail}} =
+\underbrace{(t_{\mathrm{in}}-t_{\mathrm{avail}})}_{\text{ingest}}+
+\underbrace{(t_g-t_{\mathrm{in}})}_{\text{graph write}}+
+\underbrace{(t_d-t_g)}_{\text{detect}}+
+\underbrace{(t_r-t_d)}_{\text{evidence, LLM, verify}},
+\end{equation}
+where $t_{\mathrm{avail}}$ is the wall-clock time mapped from
+\texttt{end\_time}. The sensor delay $\tau^{\mathrm{end}}-\tau$ is reported
+separately, because it bounds how early any network-level detector can react to
+a long-lived connection.
+
+\section{Streaming and Graph Maintenance}
+Kafka~\cite{kreps2011kafka} carries normalised events on one topic keyed by
+source entity, preserving per-host order across partitions. The graph writer
+batches events (up to 1{,}000 events or 200 ms) and writes each batch with a
+single parameterised \texttt{UNWIND} query that merges the endpoint nodes and
+creates one relationship per event. Uniqueness constraints on
+\texttt{Host.ip} and \texttt{Domain.name} and range indexes on
+relationship \texttt{event\_time} and \texttt{uid} are created before
+ingestion~\cite{neo4jmanual}. The write timestamp $t_g$ is recorded per batch
+and propagated to each event's metrics record.
+
+\section{Detection and Alerting}
+The streaming detector consumes the same topic and updates TGN memory in
+chronological mini-batches. Edges are scored as they arrive; scores above a
+threshold fixed on the validation split (never on test data) become candidate
+alerts. Candidate alerts that share a host within 60 s are merged into a single
+\texttt{Alert} node, so one multi-flow incident produces one report rather than
+hundreds. The static baseline re-scores the active snapshot every slide step
+(60 s).
+
+\section{Evidence Retrieval}
+An alert triggers a fixed set of parameterised Cypher queries over the window
+$[t_{\mathrm{alert}}-W,\,t_{\mathrm{alert}}]$:
+\begin{enumerate}
+\item time-respecting paths of up to three hops into and out of the alerted
+hosts, each hop starting after the previous one (the query shown in the
+mid-semester report);
+\item a fan-out summary for each alerted source: distinct destinations, distinct
+ports and the share of rejected connections;
+\item an authentication summary from \texttt{SSH\_AUTH}: attempts, failures and
+any success, per host pair;
+\item a volume summary: bytes per host pair and destination rarity relative to
+the history.
+\end{enumerate}
+The results are serialised into a JSON evidence block in which every item has a
+stable identifier (\texttt{E1}, \texttt{E2}, \ldots). The LLM is asked to cite
+these identifiers, which makes evidence coverage measurable; verification,
+however, never trusts the identifiers and always re-queries the graph.
+
+\section{LLM Reasoning and Claim Extraction}
+Report generation and claim extraction are two separate calls. The first call
+receives the alert and the evidence block and writes a short report that must
+state the order of events, cite evidence identifiers, and mark interpretation
+explicitly. The second call converts the report into a JSON list of atomic
+claims, each typed as one of the templates in Table~\ref{tab:claimtypes} or as
+interpretive. Separating the calls means that the prose an analyst would read is
+exactly the text that is verified.
+
+\section{Claim Verification}\label{sec:verifier}
+Each factual claim is matched to a template and checked by a deterministic,
+parameterised Cypher query against the full historical graph, never by an LLM.
+Table~\ref{tab:claimtypes} lists the templates and their tolerances. A claim
+receives one of four outcomes:
+\begin{description}[leftmargin=0.4cm]
+\item[Supported] a matching record exists inside the evidence given to the LLM;
+\item[Supported outside evidence] a matching record exists in the graph but was
+not in the evidence block (the LLM was right for reasons it was not shown, or it
+guessed);
+\item[Contradicted] the entities exist but a checked attribute (time, port,
+protocol, order, count) does not match;
+\item[Unsupported] no matching record exists.
+\end{description}
+Claims that match no template are treated as interpretive and are reported as
+model inference. In the verified condition, contradicted and unsupported claims
+are removed or flagged, and a report whose EVR falls below 0.8 is regenerated
+once with the failed claims fed back, mirroring the threshold used by
+DeepFaith~\cite{phan2026deepfaith}.
+
+\begin{table}[H]
+\centering\small
+\caption{Verifiable claim templates.}\label{tab:claimtypes}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Template & Example & Tolerance\\
+\midrule
+CONNECTION & ``B opened an SSH session to C at 10:03:42'' & $\pm$1 s (or $\pm$60 s if stated to the minute)\\
+ORDER & ``The hops occurred in the order A, B, C, D'' & strict order of matched events\\
+COUNT & ``X made about 400 SSH login attempts to S'' & $\pm$10\%\\
+AUTH\_OUTCOME & ``The final attempt succeeded'' & exact\\
+VOLUME & ``H sent about 2 GB to E'' & $\pm$10\%\\
+FANOUT & ``X contacted 250 distinct ports on S'' & $\pm$10\%\\
+DNS & ``H resolved \texttt{example.lab}'' & $\pm$1 s\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Structured Incident Report}
+The final report has six parts: the alert summary (detector, score, hosts,
+time, window); the time-ordered observed evidence; the factual claims with their
+verification outcome; the interpretation, labelled as model inference; any
+flagged claims; and pipeline metrics (EVR, claim coverage, retrieval latency,
+window).

@@ -1,0 +1,64 @@
+\chapter{Introduction}\label{ch:intro}
+
+\section{Background}
+Security Operations Centre (SOC) analysts must decide quickly whether a small
+part of a continuous stream of connection, name-resolution, web, encrypted and
+remote-login activity is an intrusion, and then explain what happened, in what
+order and between which hosts. Two properties of this setting drive the project.
+First, attacks unfold over time as sequences of related events, so the order and
+timing of interactions matter as much as the interactions themselves. Second, an
+explanation given to an analyst is useful only if every factual statement in it
+can be traced back to observed evidence.
+
+Graphs are a natural representation for this problem because hosts, services and
+domains, and the interactions between them, form a relational structure rather
+than a table of independent flows~\cite{bilot2023gnnids}. Knowledge graphs add
+typed nodes, typed relationships and attributes that can be queried
+declaratively~\cite{sikos2023ckg,jia2018kg}. Temporal graph models such as
+Temporal Graph Networks (TGN)~\cite{rossi2020tgn} learn directly from streams of
+timestamped graph events, and LLMs are increasingly used to turn detector output
+into natural-language incident reports~\cite{belcastro2026klage,aly2025ocrapt},
+with growing attention to keeping those reports faithful to the
+evidence~\cite{phan2026deepfaith}.
+
+\section{Starting Point}
+The closest prior system is the KLAGE methodology of Belcastro
+et al.~\cite{belcastro2026klage}, which builds a knowledge graph from network
+logs, classifies threats with Graph-BERT~\cite{zhang2020graphbert}, explains
+predictions with LIME~\cite{ribeiro2016lime}, and supplies structured
+information to an LLM that writes threat reports. It reports classification
+accuracy above 84\% on benchmark datasets and evaluates reports through
+ablation, LLM-based assessment and expert review. It operates on a batch,
+static graph, and does not study how much temporal context detection and
+reporting need, or what that context costs.
+
+\section{Progress since the Mid-Semester Evaluation}
+The mid-semester report defined the problem, three research questions, a
+ten-stage architecture and five experiments, and left five decisions open: the
+Neo4j schema, the temporal detector, the benchmark dataset(s), the exact attack
+scenarios, and the active-window retention and update policy. This report:
+\begin{enumerate}
+  \item settles all five open decisions, each with the alternatives considered
+        and the reason for the choice (Chapter~\ref{ch:decisions});
+  \item turns the architecture into an implementation-level design, including
+        interfaces, data flow, and a correction to the latency model that
+        accounts for Zeek's end-of-connection logging (Chapter~\ref{ch:design});
+  \item fixes the experimental protocol: data splits, labelling, thresholds and
+        metrics, with three additional grounding metrics that close a loophole
+        in the Evidence Verification Rate (Chapter~\ref{ch:protocol});
+  \item re-checks every reference against its publisher or arXiv record, and
+        corrects the errors this found (Chapter~\ref{ch:lit}); and
+  \item revises the schedule for Project-II (Chapter~\ref{ch:conclusion}).
+\end{enumerate}
+No implementation has been executed yet, so Chapter~\ref{ch:results} contains
+only result slots, which the experiment code fills automatically once runs
+complete.
+
+\section{Report Organisation}
+Chapter~\ref{ch:lit} reviews the related work and positions the project.
+Chapter~\ref{ch:problem} restates the formal problem and research questions.
+Chapter~\ref{ch:decisions} records the design decisions.
+Chapter~\ref{ch:design} describes the system design and
+Chapter~\ref{ch:protocol} the experimental protocol.
+Chapter~\ref{ch:results} holds the result slots, and
+Chapter~\ref{ch:conclusion} concludes with limitations and the Project-II plan.

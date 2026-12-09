@@ -1,0 +1,76 @@
+\chapter{Conclusion and Plan for Project-II}\label{ch:conclusion}
+
+\section{Summary}
+Project-I has produced a positioned research question, a re-verified
+literature base, and an implementation-ready design. The five decisions left
+open at the mid-semester stage are now settled: an event-level Neo4j schema
+with labels kept outside the graph; three detectors on identical splits,
+including a self-supervised TGN that sees only benign traffic during training;
+CIC-IDS2017 re-processed from raw captures with Zeek and labelled from the
+attack schedule; four scripted testbed scenarios with exact ground truth; and
+an event-time sliding window with logical expiry and a watermark. The
+evaluation has been tightened in two ways: latency is now measured from the
+moment a record becomes available, and EVR is accompanied by claim coverage,
+the interpretive ratio and a perturbation test of the verifier, so that a
+higher EVR cannot be obtained by saying less.
+
+The positioning is also more precise. DeepFaith~\cite{phan2026deepfaith}
+already verifies claim-level faithfulness on a testbed that uses Zeek, so the
+project's contribution rests on three things: a purely network-level graph,
+verification by deterministic queries against the whole temporal graph (which
+separates false claims from true-but-unshown ones), and a measured
+temporal-context trade-off.
+
+\section{Limitations}
+No component has been executed, so no detection, latency, resource or
+grounding result exists. The design depends on two assumptions that the first
+weeks of Project-II must test: that the CIC-IDS2017 captures can be labelled
+reliably from the schedule, and that TGN training fits the CPU time budget at
+day scale. If either fails, the fall-backs are fixed in advance: restricting to
+the episodes whose labels pass the check, and the pre-registered subsample
+described in D7.
+
+\section{Revised Schedule}
+The mid-semester plan started implementation in October; that slipped, and the
+schedule is revised in Figure~\ref{fig:gantt}. Work packages are ordered so that
+each produces an artefact the next depends on, and so that Experiment~1 runs
+before the testbed is needed.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=2.1cm,y=0.6cm,font=\footnotesize]
+\foreach \m [count=\i from 0] in {Dec,Jan,Feb,Mar,Apr} {
+  \node[anchor=south] at (\i+0.5,0.6) {\m};
+  \draw[black!15] (\i,0.5) -- (\i,-8.5);
+}
+\draw[black!15] (5,0.5) -- (5,-8.5);
+\def\gbar#1#2#3#4{\node[anchor=east] at (-0.1,-#1) {#2};
+  \fill[blue!35] (#3,-#1-0.32) rectangle (#4,-#1+0.32);}
+\gbar{0}{End-sem evaluation}{0.6}{0.85}
+\gbar{1}{Normaliser, labeller, label check}{0.85}{1.6}
+\gbar{2}{Kafka replay, Neo4j writer, latency}{1.4}{2.1}
+\gbar{3}{Detectors B0, B1, T1; Exp.~1 and 5}{1.9}{2.9}
+\gbar{4}{Streaming detection; Exp.~2 and 3}{2.6}{3.4}
+\gbar{5}{Evidence, LLM, verifier; Exp.~4}{2.9}{3.8}
+\gbar{6}{Testbed assembly and scenario runs}{2.4}{3.9}
+\gbar{7}{Analysis and paper writing}{3.6}{5.0}
+\gbar{8}{Final evaluation}{4.6}{4.95}
+\end{tikzpicture}
+\caption{Revised schedule, December 2026 -- April 2027.}\label{fig:gantt}
+\end{figure}
+
+\section{Future Work}
+Beyond the planned scope: adaptive windows that widen automatically when an
+alert fires; fusing host provenance with the network graph, as provenance-based
+systems such as KAIROS~\cite{cheng2024kairos} and OCR-APT~\cite{aly2025ocrapt}
+do on the host side; replacing summary evidence with learned explanations such
+as those adapted in PROVEX~\cite{dhanuka2025provex}; and a small study with SOC
+analysts to test whether verified reports shorten investigation time.
+
+\section{Conclusion}
+The project asks whether one continuously built, network-level temporal
+knowledge graph can serve both streaming intrusion detection and verifiable
+incident reasoning, and how much temporal context that needs. At the end of
+Project-I every decision needed to answer that question has been taken and
+justified, and the protocol that will produce the answer is fixed. No
+unimplemented result is presented as completed work in this report.
